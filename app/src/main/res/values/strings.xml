@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="acc_desc">Jarvis ekrandagi narsalarni o\'qishi, tugmalarni bosishi, orqaga/uyga qaytishi va yozishi uchun kerak. Faqat siz buyruq berganingizda ishlaydi.</string>
+    <string name="tile_label">Jarvis</string>
+</resources>
