@@ -100,9 +100,10 @@ class SettingsActivity : Activity() {
 
         // --- 5. Ruxsatlar
         card(R.drawable.ic_shield, "Ruxsatlar", "Jarvis telefonni boshqarishi uchun. Bosing — sozlama ochiladi") { b ->
-            perm(b, "Asosiy ruxsatlar", "Mikrofon, kontakt, qo'ng'iroq, SMS, joylashuv", { basicGranted() }) {
+            perm(b, "Asosiy ruxsatlar", "Mikrofon, kontakt, qo'ng'iroq, SMS, joylashuv, qo'ng'iroqlar tarixi", { basicGranted() }) {
                 val l = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE,
-                    Manifest.permission.SEND_SMS, Manifest.permission.READ_SMS, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                    Manifest.permission.SEND_SMS, Manifest.permission.READ_SMS, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.READ_CALL_LOG)
                 if (Build.VERSION.SDK_INT >= 33) l.add(Manifest.permission.POST_NOTIFICATIONS)
                 val missing = l.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
                 when {
@@ -123,7 +124,10 @@ class SettingsActivity : Activity() {
             perm(b, "Bildirishnomalarni o'qish", "Telegram, WhatsApp, Instagram xabarlari", { Readiness.notificationAccess(this) }) {
                 startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             }
-            perm(b, "Ekran yorqinligi", "Yorqinlikni ovoz bilan o'zgartirish", { Settings.System.canWrite(this) }) {
+            perm(b, "Aniq vaqtli eslatmalar", "Eslatmalar daqiqasiga aniq chalinishi uchun", { Build.VERSION.SDK_INT < 31 || (getSystemService(ALARM_SERVICE) as android.app.AlarmManager).canScheduleExactAlarms() }) {
+                if (Build.VERSION.SDK_INT >= 31) startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+            }
+            perm(b, "Tizim sozlamalari", "Yorqinlik, aylanish, ekran vaqtini ovoz bilan o'zgartirish", { Settings.System.canWrite(this) }) {
                 startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
             }
             perm(b, "Bezovta qilmaslik", "Ovozsiz rejimni yoqish uchun", { (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted }) {

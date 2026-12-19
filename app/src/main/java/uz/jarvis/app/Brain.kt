@@ -28,6 +28,23 @@ class Brain(private val ctx: Context) {
             return "Menga hali API kalit berilmagan, ${prefs.userName}. Sozlamalarga kirib Claude API kalitini kiriting."
         }
 
+        // Oddiy qisqa buyruqlar — internetsiz, bir zumda, bepul
+        LocalCommands.match(userText)?.let { cmd ->
+            try {
+                val args = JSONObject(); cmd.args.forEach { (k, v) -> args.put(k, v) }
+                onStatus(tools.label(cmd.tool))
+                val out = tools.run(cmd.tool, args)
+                val reply = when (cmd.tool) {
+                    "get_datetime" -> "Hozir soat " + SimpleDateFormat("HH:mm", Locale.US).format(Date()) + ", ${prefs.userName}."
+                    else -> "$out."
+                }
+                prefs.addToHistory(userText, reply)
+                return reply
+            } catch (e: Exception) {
+                Log.w(TAG, "local command failed, asking AI", e)
+            }
+        }
+
         val messages = JSONArray()
         val hist = prefs.history()
         for (i in 0 until hist.length()) messages.put(hist.getJSONObject(i))
@@ -167,6 +184,8 @@ class Brain(private val ctx: Context) {
                 facts.forEach { appendLine("- $it") }
             }
             if (notes.isNotEmpty()) appendLine("Saqlangan eslatmalar soni: ${notes.size} (list_notes bilan o'qish mumkin).")
+            val routines = prefs.list("routines").map { it.substringBefore("|||") }
+            if (routines.isNotEmpty()) appendLine("FOYDALANUVCHI REJIMLARI: ${routines.joinToString()}. Foydalanuvchi shu nomlardan birini aytsa (masalan \"ertalabki rejim\") — get_routine bilan buyruqlarni olib, hammasini ketma-ket bajar.")
         }
     }
 
@@ -208,6 +227,9 @@ class Brain(private val ctx: Context) {
             appendLine("- Asbob XATO qaytarsa — bajarildi dema. Sababini va nima qilish kerakligini bir gapda ayt.")
             appendLine("- Dolzarb ma'lumot (yangiliklar, kurs) uchun web_search, ob-havo uchun weather.")
             appendLine("- Foydalanuvchi o'zi haqida muhim narsa aytsa yoki eslab qol desa — remember_fact.")
+            appendLine("- \"Soat 7 da eslat\", \"10 daqiqadan keyin ayt\", \"har kuni ertalab ob-havoni ayt\" — set_reminder (kerak bo'lsa jarvis_command bilan).")
+            appendLine("- \"Ertalabki rejim qil: ...\" kabi so'rov — save_routine. \"Kim qo'ng'iroq qildi\" — read_call_log. WhatsApp/Telegram'da yozish — avval open_chat, keyin ekranda yuborish (tasdiq bilan).")
+            appendLine("- \"Kun xulosasi\" so'ralsa: vaqt, ob-havo, o'tkazib yuborilgan qo'ng'iroqlar, oxirgi bildirishnomalar va eslatmalarni qisqa, 3-5 gapda ayt.")
         }
     }
 }

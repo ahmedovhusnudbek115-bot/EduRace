@@ -52,3 +52,23 @@ class TextCleanTest {
         assertFalse(TextClean.expectsReply("Bajarildi."))
     }
 }
+
+class LocalCommandsTest {
+    @Test fun flashlight() {
+        assertEquals(LocalCommands.Cmd("flashlight", mapOf("on" to true)), LocalCommands.match("Fonarni yoq"))
+        assertEquals(LocalCommands.Cmd("flashlight", mapOf("on" to false)), LocalCommands.match("фонарни ўчир"))
+    }
+
+    @Test fun simpleOnes() {
+        assertEquals("get_datetime", LocalCommands.match("Soat necha?")?.tool)
+        assertEquals("battery", LocalCommands.match("batareya qancha")?.tool)
+        assertEquals(LocalCommands.Cmd("volume", mapOf("action" to "down")), LocalCommands.match("ovozni pasaytir"))
+        assertEquals(LocalCommands.Cmd("media", mapOf("action" to "next")), LocalCommands.match("keyingi qo'shiq"))
+    }
+
+    @Test fun complexGoesToAi() {
+        assertNull(LocalCommands.match("fonarni yoqib keyin Telegramni och"))
+        assertNull(LocalCommands.match("VPN'ni yoqib TikTok'dagi qoralamani joyla"))
+        assertNull(LocalCommands.match("salom qandaysan"))
+    }
+}

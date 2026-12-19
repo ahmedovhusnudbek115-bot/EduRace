@@ -26,6 +26,14 @@ Telefonni ovoz bilan boshqaradigan shaxsiy AI yordamchi. Miyasi — Claude, ovoz
 | "Eslatma yoz: non olish" / "eslatmalarim" | Eslatmalar |
 | "Eslab qol: tug'ilgan kunim 5-may" | Doimiy xotira |
 | "Batareya qancha?" | Batareya holati |
+| "Soat 17:00 da dori ichishni eslat" | Vaqtli eslatma, vaqti kelganda ovoz chiqarib aytadi |
+| "Har kuni 7:30 da ob-havoni ayt" | Rejalashtirilgan buyruq: har kuni o'zi bajaradi |
+| "Kim qo'ng'iroq qildi?" | Qo'ng'iroqlar tarixi, o'tkazib yuborilganlar |
+| "Ertalabki rejim: ob-havo, xabarlar, musiqa" | Shaxsiy rejim saqlanadi; keyin "ertalabki rejim" deysiz |
+| "Kun xulosasi" | Ob-havo, qo'ng'iroqlar, xabarlar, eslatmalar — qisqa |
+| "Telefon holati" | Xotira, RAM, internet turi, batareya harorati |
+| "WhatsApp'da Aliga 'yetib keldim' deb yoz" | Chatni matn bilan ochadi, tasdiqdan keyin yuboradi |
+| "Bezovta qilmaslikni yoq", "ekran aylanishini o'chir" | Tizim rejimlari |
 
 **"Jarvis" deb chaqirish:** sozlamalarda yoqsangiz, telefon fonda tinglab turadi. "Jarvis" desangiz ilova ochiladi va tinglaydi. Buyruqni birga ham aytsa bo'ladi: "Jarvis, fonarni yoq".
 
@@ -140,6 +148,7 @@ gradle testDebugUnitTest
 GitHub Actions har yuklashda avval testlarni, keyin APK yig'ishni bajaradi.
 
 ## O'zgarishlar
+**3.2 (yangi imkoniyatlar):** vaqtli eslatmalar va rejalashtirilgan buyruqlar ("har kuni 7:30 da ob-havoni ayt"), telefon qayta yoqilganda ham saqlanadi; qo'ng'iroqlar tarixi va o'tkazib yuborilgan qo'ng'iroqlar; kontakt qo'shish; telefon holati (xotira, RAM, internet, batareya harorati); bezovta qilmaslik, avtomatik aylanish, ekran o'chish vaqti; YouTube Music/Spotify'da musiqa; WhatsApp va Telegram'da chatni to'g'ridan-to'g'ri ochish; shaxsiy rejimlar ("Ertalabki rejim" — bir nechta buyruqni bitta so'z bilan); "Kun xulosasi"; oddiy buyruqlar (fonar, soat, batareya, ovoz, keyingi qo'shiq) endi internetsiz va bir zumda; xaritaga yo'l ko'rsatish Android 11+ da to'g'ri ishlashi tuzatildi.
 **3.1 (yangi dizayn):** to'liq qayta chizilgan interfeys — o'z mavzusi va splash ekrani, moslashuvchan ilova belgisi (Android 13 rangli belgilar bilan), vektor ikonkalar, HUD uslubidagi animatsiyali shar, holat nuqtasi, sozlash banneri, animatsiyali chat pufakchalari, yumaloq kirish paneli; sozlamalar kartalar ko'rinishida, tayyorlik progressi va "Yoqilgan/Yoqish" belgilari bilan; suzuvchi panel shisha uslubida.
 **3.0 (professional tahrir):** API kalitlar shifrlandi; SMS tasdig'i dastur darajasida majburiy qilindi; tarmoq xatolarida avtomatik qayta urinish qo'shildi; prompt kesh qo'shildi (uzun vazifalar ancha arzon va tez); audio fokus qo'shildi (Jarvis gapirganda musiqa pasayadi, tinglaganda pauza bo'ladi); o'zbek tili yo'q bo'lsa telefon tiliga o'tiladi; TTS tayyor bo'lmasa matn navbatda kutadi; Android 14'da servis ishga tushishidagi crash himoyalandi; crash jurnali va "Oxirgi xato" bo'limi qo'shildi; unit testlar va CI qo'shildi.
 **2.0:** suzuvchi rejim (istalgan ilova ustida ishlash), skrinshot orqali ekranni ko'rish, 40 qadamli vazifalar, bloger ssenariylari.
@@ -153,7 +162,7 @@ app/src/main/java/uz/jarvis/app/
   Overlay.kt             — suzuvchi shar va panel
   SettingsActivity.kt    — sozlamalar va ruxsatlar
   Brain.kt               — Claude API bilan ishlash (tool use sikli)
-  PhoneTools.kt          — barcha telefon buyruqlari (40 ta + internet qidiruv)
+  PhoneTools.kt          — barcha telefon buyruqlari (55 ta + internet qidiruv)
   JarvisAccessibility.kt — ekranni o'qish/bosish/yozish
   NotifListener.kt       — bildirishnomalarni o'qish
   WakeService.kt         — "Jarvis" so'zini fonda kutish

@@ -89,6 +89,24 @@ class PhoneTools(private val ctx: Context) {
             tool("delete_note", "Eslatmani raqami bo'yicha o'chiradi.", P("number", "integer", "1 dan boshlanadigan raqam")),
             tool("remember_fact", "Foydalanuvchi haqida muhim ma'lumotni doimiy eslab qoladi.", P("fact", "string", "Ma'lumot")),
             tool("forget_fact", "Eslab qolingan ma'lumotni o'chiradi.", P("contains", "string", "O'chiriladigan ma'lumotdagi so'z")),
+            tool("device_info", "Telefon holati: model, Android versiyasi, xotira (bo'sh joy), RAM, internet turi, batareya harorati."),
+            tool("read_call_log", "Qo'ng'iroqlar tarixi: kim qo'ng'iroq qilgan, o'tkazib yuborilganlar.", P("count", "integer", "Nechta (1-15)", false), P("missed_only", "boolean", "Faqat o'tkazib yuborilganlar", false)),
+            tool("add_contact", "Yangi kontakt qo'shish oynasini ism va raqam bilan ochadi (foydalanuvchi Saqlash'ni bosadi).", P("name", "string", "Ism"), P("phone", "string", "Telefon raqam")),
+            tool("set_reminder", "Vaqtli eslatma yoki rejalashtirilgan buyruq. Vaqti kelganda bildirishnoma chiqadi va Jarvis ovoz chiqarib aytadi. jarvis_command berilsa — o'sha paytda Jarvis shu buyruqni o'zi bajaradi (masalan \"ob-havoni ayt\", \"fonarni yoq\").",
+                P("text", "string", "Eslatma matni"), P("in_minutes", "integer", "Necha daqiqadan keyin (yoki at)", false), P("at", "string", "Aniq vaqt: HH:mm yoki yyyy-MM-dd HH:mm", false),
+                P("daily", "boolean", "Har kuni takrorlansinmi", false), P("jarvis_command", "string", "Vaqti kelganda bajariladigan buyruq", false)),
+            tool("list_reminders", "Rejalashtirilgan eslatmalar ro'yxati."),
+            tool("cancel_reminder", "Eslatmani #raqami bo'yicha bekor qiladi.", P("id", "integer", "Eslatma raqami")),
+            tool("do_not_disturb", "\"Bezovta qilmaslik\" rejimini yoqadi/o'chiradi.", P("on", "boolean", "Yoqish yoki o'chirish")),
+            tool("auto_rotate", "Ekranni avtomatik aylantirishni yoqadi/o'chiradi.", P("on", "boolean", "Yoqish yoki o'chirish")),
+            tool("screen_timeout", "Ekran o'chish vaqtini o'rnatadi.", P("seconds", "integer", "Soniya (15-1800)")),
+            tool("play_music", "Musiqa ilovasida qo'shiq/ijrochini qidirib ochadi.", P("query", "string", "Qo'shiq yoki ijrochi"), P("app", "string", "Ilova", false, listOf("youtube_music", "spotify", "youtube"))),
+            tool("open_chat", "WhatsApp yoki Telegram'da kerakli odam bilan chatni to'g'ridan-to'g'ri ochadi (matn tayyor holda). Keyin yuborish tugmasini tasdiq bilan bos.",
+                P("app", "string", "Ilova", options = listOf("whatsapp", "telegram")), P("to", "string", "Kontakt ismi, raqam yoki Telegram @username"), P("text", "string", "Tayyor matn", false)),
+            tool("save_routine", "Foydalanuvchining shaxsiy rejimini saqlaydi: nom + ketma-ket buyruqlar (masalan \"Ertalab\": ob-havoni ayt, bildirishnomalarni o'qi, musiqa qo'y).", P("name", "string", "Rejim nomi"), P("steps", "string", "Bajariladigan buyruqlar, ketma-ket")),
+            tool("get_routine", "Saqlangan rejimning buyruqlarini oladi (keyin ularni bajar).", P("name", "string", "Rejim nomi")),
+            tool("list_routines", "Saqlangan rejimlar ro'yxati."),
+            tool("delete_routine", "Rejimni o'chiradi.", P("name", "string", "Rejim nomi")),
             tool("look_at_screen", "Ekranning rasmini (skrinshot) oladi va senga ko'rsatadi. Belgilar, rasmlar, tugmalar matnsiz bo'lsa (TikTok, Instagram) shundan foydalan, keyin tap_at bilan bos. Android 11+."),
             tool("tap_at", "look_at_screen rasmidagi koordinataga bosadi.", P("x", "number", "X (rasm piksellarida)"), P("y", "number", "Y (rasm piksellarida)"), P("long_press", "boolean", "Uzoq bosish", false)),
             tool("swipe_at", "look_at_screen rasmidagi bir nuqtadan boshqasiga suradi (slayder, ro'yxat, video almashtirish).",
@@ -111,7 +129,9 @@ class PhoneTools(private val ctx: Context) {
         "call" -> "Qo'ng'iroq qilyapman..."
         "send_sms" -> "SMS tayyorlayapman..."
         "read_sms", "read_notifications" -> "Xabarlarni o'qiyapman..."
-        "open_app", "youtube", "open_url" -> "Ochyapman..."
+        "open_app", "youtube", "open_url", "play_music", "open_chat" -> "Ochyapman..."
+        "set_reminder" -> "Eslatma qo'yyapman..."
+        "read_call_log" -> "Qo'ng'iroqlarni ko'ryapman..."
         "weather" -> "Ob-havoni bilyapman..."
         "read_screen", "look_at_screen" -> "Ekranni ko'ryapman..."
         "click_on_screen", "type_text", "scroll_screen", "screen_action", "tap_at", "swipe_at", "click_element", "press_enter" -> "Ekranda ishlayapman..."
@@ -179,6 +199,24 @@ class PhoneTools(private val ctx: Context) {
             val n = l.filterNot { it.lowercase().contains(w) }
             prefs.saveList("facts", n); "${l.size - n.size} ta ma'lumot o'chirildi"
         }
+        "device_info" -> deviceInfo()
+        "read_call_log" -> readCallLog(a.optInt("count", 6).coerceIn(1, 15), a.optBoolean("missed_only", false))
+        "add_contact" -> start(Intent(ContactsContract.Intents.Insert.ACTION).setType(ContactsContract.RawContacts.CONTENT_TYPE)
+            .putExtra(ContactsContract.Intents.Insert.NAME, a.getString("name"))
+            .putExtra(ContactsContract.Intents.Insert.PHONE, a.getString("phone")), "Kontakt oynasi ochildi, \"Saqlash\"ni bosing")
+        "set_reminder" -> setReminder(a)
+        "list_reminders" -> Reminders.describe(ctx)
+        "cancel_reminder" -> if (Reminders.cancel(ctx, a.getInt("id"))) "Bekor qilindi" else throw Exception("Bunday eslatma yo'q")
+        "do_not_disturb" -> dnd(a.getBoolean("on"))
+        "auto_rotate" -> { needWrite(); Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (a.getBoolean("on")) 1 else 0); if (a.getBoolean("on")) "Avtomatik aylanish yoqildi" else "Avtomatik aylanish o'chirildi" }
+        "screen_timeout" -> { needWrite(); val sec = a.getInt("seconds").coerceIn(15, 1800); Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, sec * 1000); "Ekran $sec soniyada o'chadi" }
+        "play_music" -> playMusic(a.getString("query"), a.optString("app", "youtube_music"))
+        "open_chat" -> openChat(a.getString("app"), a.getString("to"), a.optString("text", ""))
+        "save_routine" -> routines().let { r -> val n = a.getString("name").trim(); r.removeAll { it.substringBefore("|||").equals(n, true) }; r.add(n + "|||" + a.getString("steps")); prefs.saveList("routines", r); "\"$n\" rejimi saqlandi" }
+        "get_routine" -> routines().firstOrNull { it.substringBefore("|||").equals(a.getString("name").trim(), true) }?.substringAfter("|||")
+            ?: throw Exception("Bunday rejim yo'q. Mavjudlari: " + routines().joinToString { it.substringBefore("|||") })
+        "list_routines" -> routines().let { r -> if (r.isEmpty()) "Rejimlar yo'q" else r.joinToString("\n") { "${it.substringBefore("|||")}: ${it.substringAfter("|||")}" } }
+        "delete_routine" -> routines().let { r -> val ok = r.removeAll { it.substringBefore("|||").equals(a.getString("name").trim(), true) }; prefs.saveList("routines", r); if (ok) "O'chirildi" else throw Exception("Bunday rejim yo'q") }
         "screen_action" -> acc().global(a.getString("action"))
         "read_screen" -> acc().readScreen()
         "click_on_screen" -> acc().clickText(a.getString("text"), a.optBoolean("long_press", false))
@@ -490,5 +528,135 @@ class PhoneTools(private val ctx: Context) {
             .putExtra(CalendarContract.Events.TITLE, title)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, t)
             .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, t + minutes * 60000L), "Kalendar oynasi ochildi, saqlash tugmasini bosing")
+    }
+
+    // ------------------------------------------------------------------ 3.2: yangi imkoniyatlar
+    private fun routines() = prefs.list("routines")
+
+    private fun needWrite() {
+        if (!Settings.System.canWrite(ctx)) {
+            start(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + ctx.packageName)), "")
+            throw Exception("Buning uchun \"Tizim sozlamalarini o'zgartirish\" ruxsati kerak. Ochilgan oynada Jarvis'ga ruxsat bering va qayta so'rang")
+        }
+    }
+
+    private fun deviceInfo(): String {
+        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        val gb = 1024.0 * 1024 * 1024
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        val net = when {
+            caps == null -> "internet yo'q"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) -> "VPN orqali"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobil internet"
+            else -> "boshqa"
+        }
+        val temp = ctx.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0)?.div(10.0)
+        return "Telefon: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
+            "Xotira: ${"%.1f".format(stat.availableBytes / gb)} GB bo'sh / ${"%.1f".format(stat.totalBytes / gb)} GB\n" +
+            "RAM: ${"%.1f".format(mi.availMem / gb)} GB bo'sh / ${"%.1f".format(mi.totalMem / gb)} GB\n" +
+            "Internet: $net\n" + battery() + (if (temp != null) ", harorati $temp°C" else "")
+    }
+
+    private fun readCallLog(count: Int, missedOnly: Boolean): String {
+        need(Manifest.permission.READ_CALL_LOG, "Qo'ng'iroqlar tarixi")
+        val out = mutableListOf<String>()
+        val f = SimpleDateFormat("dd.MM HH:mm", Locale.US)
+        ctx.contentResolver.query(
+            android.provider.CallLog.Calls.CONTENT_URI,
+            arrayOf(android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.CACHED_NAME, android.provider.CallLog.Calls.TYPE, android.provider.CallLog.Calls.DATE, android.provider.CallLog.Calls.DURATION),
+            if (missedOnly) "${android.provider.CallLog.Calls.TYPE} = ${android.provider.CallLog.Calls.MISSED_TYPE}" else null,
+            null, android.provider.CallLog.Calls.DATE + " DESC"
+        )?.use { c ->
+            while (c.moveToNext() && out.size < count) {
+                val type = when (c.getInt(2)) {
+                    android.provider.CallLog.Calls.INCOMING_TYPE -> "kiruvchi"
+                    android.provider.CallLog.Calls.OUTGOING_TYPE -> "chiquvchi"
+                    android.provider.CallLog.Calls.MISSED_TYPE -> "O'TKAZIB YUBORILGAN"
+                    android.provider.CallLog.Calls.REJECTED_TYPE -> "rad etilgan"
+                    else -> "boshqa"
+                }
+                val who = c.getString(1)?.takeIf { it.isNotBlank() } ?: c.getString(0) ?: "?"
+                out.add("[${f.format(Date(c.getLong(3)))}] $who — $type, ${c.getLong(4)} s")
+            }
+        }
+        return if (out.isEmpty()) "Qo'ng'iroqlar yo'q" else out.joinToString("\n")
+    }
+
+    private fun setReminder(a: JSONObject): String {
+        val now = System.currentTimeMillis()
+        val time: Long = when {
+            a.has("in_minutes") -> now + a.getInt("in_minutes").coerceAtLeast(1) * 60_000L
+            a.has("at") -> {
+                val at = a.getString("at").trim()
+                if (at.length <= 5) {
+                    val (h, m) = at.split(":").map { it.trim().toInt() }
+                    val cal = java.util.Calendar.getInstance().apply {
+                        set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, m)
+                        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+                    }
+                    if (cal.timeInMillis <= now) cal.add(java.util.Calendar.DAY_OF_YEAR, 1)
+                    cal.timeInMillis
+                } else SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).parse(at)?.time ?: throw Exception("Vaqt formati noto'g'ri")
+            }
+            else -> throw Exception("in_minutes yoki at berilishi kerak")
+        }
+        if (time <= now) throw Exception("Bu vaqt allaqachon o'tib ketgan")
+        val r = Reminders.add(ctx, time, a.optString("text", ""), a.optString("jarvis_command", ""), a.optBoolean("daily", false))
+        return "Eslatma #${r.id} qo'yildi: " + SimpleDateFormat("dd.MM HH:mm", Locale.US).format(Date(time)) + if (r.daily) " (har kuni)" else ""
+    }
+
+    private fun dnd(on: Boolean): String {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!nm.isNotificationPolicyAccessGranted) {
+            start(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), "")
+            throw Exception("\"Bezovta qilmaslik\" ruxsati kerak, sozlamalar ochildi — Jarvis'ga ruxsat bering")
+        }
+        nm.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)
+        return if (on) "Bezovta qilmaslik yoqildi" else "Bezovta qilmaslik o'chirildi"
+    }
+
+    private fun playMusic(q: String, app: String): String {
+        val tries = when (app) {
+            "spotify" -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:" + Uri.encode(q))))
+            "youtube" -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + enc(q))))
+            else -> listOf(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + enc(q))).setPackage("com.google.android.apps.youtube.music"),
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + enc(q)))
+            )
+        }
+        for (i in tries) {
+            if (i.resolveActivity(ctx.packageManager) != null) return start(i, "Musiqa qidiruvi ochildi: $q. Kerakli qo'shiqni bosish uchun ekranga qara")
+        }
+        return start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + enc(q))), "YouTube'da ochildi: $q")
+    }
+
+    private fun openChat(app: String, to: String, text: String): String {
+        val t = to.trim()
+        if (app == "telegram") {
+            val uri = when {
+                t.startsWith("@") -> "tg://resolve?domain=" + t.removePrefix("@") + (if (text.isNotBlank()) "&text=" + Uri.encode(text) else "")
+                PhoneText.isNumber(t) -> "https://t.me/" + PhoneText.normalize(t).let { if (it.startsWith("+")) it else "+$it" }
+                else -> {
+                    val (_, num) = resolveNumber(t)
+                    "https://t.me/" + num.let { if (it.startsWith("+")) it else "+$it" }
+                }
+            }
+            if (text.isNotBlank() && !t.startsWith("@")) copyQuiet(text)
+            return start(Intent(Intent.ACTION_VIEW, Uri.parse(uri)), "Telegram chati ochildi" + if (text.isNotBlank() && !t.startsWith("@")) ". Matn buferga nusxalandi — maydonga type_text bilan yoz" else "")
+        }
+        val num = if (PhoneText.isNumber(t)) PhoneText.normalize(t) else resolveNumber(t).second
+        var digits = num.filter { it.isDigit() }
+        if (digits.length == 9) digits = "998$digits" // O'zbekiston raqami, kod yozilmagan
+        val uri = "https://wa.me/$digits" + if (text.isNotBlank()) "?text=" + Uri.encode(text) else ""
+        return start(Intent(Intent.ACTION_VIEW, Uri.parse(uri)), "WhatsApp chati ochildi, matn tayyor. Yuborishdan oldin tasdiq ol")
+    }
+
+    private fun copyQuiet(text: String) {
+        try { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Jarvis", text)) } catch (e: Exception) {}
     }
 }

@@ -56,3 +56,37 @@ object TextClean {
     /** Javob foydalanuvchidan javob kutayaptimi (savol bilan tugaganmi) */
     fun expectsReply(answer: String): Boolean = answer.trimEnd().endsWith("?")
 }
+
+/**
+ * Internetsiz, AI'siz bir zumda bajariladigan oddiy buyruqlar (tez va bepul).
+ * Faqat qisqa, bir ma'noli buyruqlar — murakkab gaplar AI'ga yuboriladi.
+ */
+object LocalCommands {
+    data class Cmd(val tool: String, val args: Map<String, Any>)
+
+    private fun has(t: String, vararg w: String) = w.any { t.contains(it) }
+
+    fun match(raw: String): Cmd? {
+        val t = raw.lowercase().replace('’', '\'').replace('‘', '\'').trim().trimEnd('.', '!', '?')
+        val words = t.split(Regex("\\s+")).filter { it.isNotBlank() }
+        if (words.isEmpty() || words.size > 5) return null
+        if (words.any { it in setOf("va", "keyin", "ва", "кейин", "и", "then", "and") }) return null
+
+        val on = has(t, "yoq", "ёқ", "йоқ", "включ", "turn on")
+        val off = has(t, "o'chir", "ochir", "ўчир", "учир", "выключ", "turn off")
+        if (has(t, "fonar", "фонар", "torch", "flashlight")) {
+            if (off) return Cmd("flashlight", mapOf("on" to false))
+            if (on) return Cmd("flashlight", mapOf("on" to true))
+        }
+        if (has(t, "soat necha", "соат неча", "который час", "what time")) return Cmd("get_datetime", emptyMap())
+        if (has(t, "batareya", "batareyka", "zaryad", "батарея", "заряд", "battery")) return Cmd("battery", emptyMap())
+        if (has(t, "ovoz", "овоз", "громк", "volume")) {
+            if (has(t, "baland", "ko'tar", "oshir", "баланд", "кўтар", "ошир", "прибав", "громче", "up")) return Cmd("volume", mapOf("action" to "up"))
+            if (has(t, "pasay", "past", "kamaytir", "пасай", "паст", "камайтир", "убав", "тише", "down")) return Cmd("volume", mapOf("action" to "down"))
+            if (off || has(t, "jim", "жим")) return Cmd("volume", mapOf("action" to "mute"))
+        }
+        if (has(t, "keyingi qo'shiq", "keyingi qoshiq", "кейинги қўшиқ", "следующ", "next song")) return Cmd("media", mapOf("action" to "next"))
+        if (has(t, "pauza", "пауза", "musiqani to'xtat", "musiqani toxtat", "мусиқани тўхтат")) return Cmd("media", mapOf("action" to "play_pause"))
+        return null
+    }
+}

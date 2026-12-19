@@ -182,8 +182,8 @@ class MainActivity : Activity(), Listener.Callback {
         // --- tezkor buyruqlar
         val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(d(16), d(2), d(16), d(8)) }
         listOf(
-            "Ob-havo qanday?", "Oxirgi xabarlarimni o'qi", "Fonarni yoq", "Batareya qancha?",
-            "VPN'ni yoq", "Eslatmalarim", "YouTube'da musiqa qo'y", "Soat necha?"
+            "Kun xulosasi", "Ob-havo qanday?", "Oxirgi xabarlarimni o'qi", "Kim qo'ng'iroq qildi?", "Fonarni yoq",
+            "VPN'ni yoq", "1 soatdan keyin eslat", "Telefon holati", "Musiqa qo'y", "Batareya qancha?"
         ).forEach { c ->
             chips.addView(android.widget.TextView(this).apply {
                 text = c
@@ -360,7 +360,8 @@ class MainActivity : Activity(), Listener.Callback {
     private fun askBasicPermissions() {
         val list = mutableListOf(
             Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE,
-            Manifest.permission.SEND_SMS, Manifest.permission.READ_SMS, Manifest.permission.ACCESS_COARSE_LOCATION
+            Manifest.permission.SEND_SMS, Manifest.permission.READ_SMS, Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.READ_CALL_LOG
         )
         if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = list.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
