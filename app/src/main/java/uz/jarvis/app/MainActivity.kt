@@ -43,6 +43,12 @@ class MainActivity : Activity(), Listener.Callback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        if (!prefs.onboarded) {
+            // Birinchi ochilish — avval tanishtiruv
+            startActivity(Intent(this, WelcomeActivity::class.java))
+            finish()
+            return
+        }
         brain = Brain(this)
         speaker = Speaker(this) { onSpeakDone() }
         listener = Listener(this, this)
@@ -62,7 +68,6 @@ class MainActivity : Activity(), Listener.Callback {
             bubble("Salom, ${prefs.userName}. Men tayyorman. Sharni bosib gapiring yoki pastga yozing.", false)
         }
 
-        askBasicPermissions()
         WakeService.sync(this)
         handleIntent(intent)
     }
@@ -75,6 +80,7 @@ class MainActivity : Activity(), Listener.Callback {
 
     override fun onResume() {
         super.onResume()
+        if (!::orb.isInitialized) return
         visible = true
         WakeService.setPaused(true)
         refreshSetupBanner()
@@ -82,6 +88,7 @@ class MainActivity : Activity(), Listener.Callback {
 
     override fun onPause() {
         super.onPause()
+        if (!::orb.isInitialized) return
         visible = false
         listener.cancel()
         if (orb.state == OrbView.State.LISTEN) setIdle()
@@ -89,6 +96,7 @@ class MainActivity : Activity(), Listener.Callback {
     }
 
     override fun onDestroy() {
+        if (!::speaker.isInitialized) { super.onDestroy(); return }
         speaker.shutdown()
         listener.destroy()
         worker.shutdown()

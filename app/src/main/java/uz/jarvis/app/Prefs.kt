@@ -64,7 +64,7 @@ class Prefs(ctx: Context) {
         set(v) = putBool("webSearch", v)
 
     var wakeWord: Boolean
-        get() = bool("wakeWord", true)
+        get() = bool("wakeWord", false)
         set(v) = putBool("wakeWord", v)
 
     /** Jarvis savol bilan tugatsa, javobingizni avtomatik tinglaydi */
@@ -76,6 +76,11 @@ class Prefs(ctx: Context) {
     var floatingBubble: Boolean
         get() = bool("floating", true)
         set(v) = putBool("floating", v)
+
+    /** Tanishtiruv (onboarding) tugatilganmi */
+    var onboarded: Boolean
+        get() = bool("onboarded", false)
+        set(v) = putBool("onboarded", v)
 
     var asked: Boolean
         get() = bool("asked", false)

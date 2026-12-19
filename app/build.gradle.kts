@@ -11,8 +11,19 @@ android {
         applicationId = "uz.jarvis.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "3.2"
+        versionCode = 6
+        versionName = "3.3"
+    }
+
+    // Doimiy imzo: har bir yangi versiya eskisining ustidan yangilanish bo'lib o'rnatiladi.
+    // Bu faqat shaxsiy (Play Market'dan tashqari) o'rnatish uchun debug-kalit, maxfiy emas.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("jarvis-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
